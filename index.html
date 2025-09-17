@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recon WebUI - Advanced Penetration Testing Interface</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <div class="logo">
+                    <i class="fas fa-shield-alt"></i>
+                    <h1>Recon WebUI</h1>
+                </div>
+                <div class="header-actions">
+                    <button class="btn btn-secondary" onclick="exportResults()">
+                        <i class="fas fa-download"></i> Export Results
+                    </button>
+                    <button class="btn btn-primary" onclick="clearAll()">
+                        <i class="fas fa-trash"></i> Clear All
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Target Input Section -->
+            <section class="target-section">
+                <div class="card">
+                    <h2><i class="fas fa-bullseye"></i> Target Configuration</h2>
+                    <div class="input-group">
+                        <input type="text" id="targetInput" placeholder="Enter target (domain, IP, or URL)" class="target-input">
+                        <button class="btn btn-primary" onclick="startRecon()">
+                            <i class="fas fa-play"></i> Start Reconnaissance
+                        </button>
+                    </div>
+                    <div class="target-info">
+                        <span id="targetStatus">Ready to scan</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tool Selection -->
+            <section class="tools-section">
+                <div class="card">
+                    <h2><i class="fas fa-tools"></i> Reconnaissance Tools</h2>
+                    <div class="tools-grid">
+                        <div class="tool-card" data-tool="portscan">
+                            <i class="fas fa-network-wired"></i>
+                            <h3>Port Scanner</h3>
+                            <p>Scan open ports and services</p>
+                            <div class="tool-controls">
+                                <input type="text" placeholder="Port range (1-65535)" id="portRange" value="1-1000">
+                            </div>
+                        </div>
+                        
+                        <div class="tool-card" data-tool="subdomain">
+                            <i class="fas fa-sitemap"></i>
+                            <h3>Subdomain Enum</h3>
+                            <p>Discover subdomains</p>
+                            <div class="tool-controls">
+                                <select id="subdomainMethod">
+                                    <option value="dns">DNS Brute Force</option>
+                                    <option value="certificate">Certificate Transparency</option>
+                                    <option value="dnsrecon">DNSRecon</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="tool-card" data-tool="dns">
+                            <i class="fas fa-globe"></i>
+                            <h3>DNS Lookup</h3>
+                            <p>DNS records and resolution</p>
+                            <div class="tool-controls">
+                                <select id="dnsType">
+                                    <option value="A">A Records</option>
+                                    <option value="AAAA">AAAA Records</option>
+                                    <option value="MX">MX Records</option>
+                                    <option value="NS">NS Records</option>
+                                    <option value="TXT">TXT Records</option>
+                                    <option value="CNAME">CNAME Records</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="tool-card" data-tool="whois">
+                            <i class="fas fa-info-circle"></i>
+                            <h3>WHOIS Lookup</h3>
+                            <p>Domain registration info</p>
+                        </div>
+                        
+                        <div class="tool-card" data-tool="directory">
+                            <i class="fas fa-folder-open"></i>
+                            <h3>Directory Enum</h3>
+                            <p>Find hidden directories</p>
+                            <div class="tool-controls">
+                                <input type="number" placeholder="Threads" id="dirThreads" value="10" min="1" max="50">
+                            </div>
+                        </div>
+                        
+                        <div class="tool-card" data-tool="ssl">
+                            <i class="fas fa-lock"></i>
+                            <h3>SSL Analysis</h3>
+                            <p>Certificate and SSL analysis</p>
+                        </div>
+                        
+                        <div class="tool-card" data-tool="headers">
+                            <i class="fas fa-list"></i>
+                            <h3>HTTP Headers</h3>
+                            <p>Analyze HTTP response headers</p>
+                        </div>
+                        
+                        <div class="tool-card" data-tool="tech">
+                            <i class="fas fa-code"></i>
+                            <h3>Tech Detection</h3>
+                            <p>Identify technologies used</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Progress Section -->
+            <section class="progress-section" id="progressSection" style="display: none;">
+                <div class="card">
+                    <h2><i class="fas fa-tasks"></i> Scan Progress</h2>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
+                    <div class="progress-text">
+                        <span id="progressText">Initializing...</span>
+                        <span id="progressPercent">0%</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Results Section -->
+            <section class="results-section">
+                <div class="card">
+                    <h2><i class="fas fa-chart-line"></i> Scan Results</h2>
+                    <div class="results-tabs">
+                        <button class="tab-btn active" onclick="showTab('overview')">Overview</button>
+                        <button class="tab-btn" onclick="showTab('ports')">Ports</button>
+                        <button class="tab-btn" onclick="showTab('subdomains')">Subdomains</button>
+                        <button class="tab-btn" onclick="showTab('dns')">DNS</button>
+                        <button class="tab-btn" onclick="showTab('directories')">Directories</button>
+                        <button class="tab-btn" onclick="showTab('ssl')">SSL</button>
+                        <button class="tab-btn" onclick="showTab('headers')">Headers</button>
+                        <button class="tab-btn" onclick="showTab('tech')">Technology</button>
+                    </div>
+                    
+                    <div class="tab-content">
+                        <div id="overview" class="tab-pane active">
+                            <div class="overview-stats">
+                                <div class="stat-card">
+                                    <i class="fas fa-server"></i>
+                                    <h3 id="openPortsCount">0</h3>
+                                    <p>Open Ports</p>
+                                </div>
+                                <div class="stat-card">
+                                    <i class="fas fa-sitemap"></i>
+                                    <h3 id="subdomainsCount">0</h3>
+                                    <p>Subdomains</p>
+                                </div>
+                                <div class="stat-card">
+                                    <i class="fas fa-folder"></i>
+                                    <h3 id="directoriesCount">0</h3>
+                                    <p>Directories</p>
+                                </div>
+                                <div class="stat-card">
+                                    <i class="fas fa-shield-alt"></i>
+                                    <h3 id="vulnerabilitiesCount">0</h3>
+                                    <p>Vulnerabilities</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div id="ports" class="tab-pane">
+                            <div class="results-table-container">
+                                <table class="results-table" id="portsTable">
+                                    <thead>
+                                        <tr>
+                                            <th>Port</th>
+                                            <th>Service</th>
+                                            <th>State</th>
+                                            <th>Version</th>
+                                            <th>Banner</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+                        </div>
+                        
+                        <div id="subdomains" class="tab-pane">
+                            <div class="results-table-container">
+                                <table class="results-table" id="subdomainsTable">
+                                    <thead>
+                                        <tr>
+                                            <th>Subdomain</th>
+                                            <th>IP Address</th>
+                                            <th>Status</th>
+                                            <th>Response Time</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+                        </div>
+                        
+                        <div id="dns" class="tab-pane">
+                            <div class="results-table-container">
+                                <table class="results-table" id="dnsTable">
+                                    <thead>
+                                        <tr>
+                                            <th>Type</th>
+                                            <th>Name</th>
+                                            <th>Value</th>
+                                            <th>TTL</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+                        </div>
+                        
+                        <div id="directories" class="tab-pane">
+                            <div class="results-table-container">
+                                <table class="results-table" id="directoriesTable">
+                                    <thead>
+                                        <tr>
+                                            <th>Directory</th>
+                                            <th>Status</th>
+                                            <th>Size</th>
+                                            <th>Response Time</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+                        </div>
+                        
+                        <div id="ssl" class="tab-pane">
+                            <div class="results-table-container">
+                                <table class="results-table" id="sslTable">
+                                    <thead>
+                                        <tr>
+                                            <th>Certificate</th>
+                                            <th>Issuer</th>
+                                            <th>Valid Until</th>
+                                            <th>Key Size</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+                        </div>
+                        
+                        <div id="headers" class="tab-pane">
+                            <div class="results-table-container">
+                                <table class="results-table" id="headersTable">
+                                    <thead>
+                                        <tr>
+                                            <th>Header</th>
+                                            <th>Value</th>
+                                            <th>Security</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+                        </div>
+                        
+                        <div id="tech" class="tab-pane">
+                            <div class="results-table-container">
+                                <table class="results-table" id="techTable">
+                                    <thead>
+                                        <tr>
+                                            <th>Technology</th>
+                                            <th>Version</th>
+                                            <th>Confidence</th>
+                                            <th>Category</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>&copy; 2024 Recon WebUI - Advanced Penetration Testing Interface</p>
+            <p class="disclaimer">For authorized testing only. Use responsibly and legally.</p>
+        </footer>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
